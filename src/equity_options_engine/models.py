@@ -145,5 +145,37 @@ class WorkflowResult:
     backtest: BacktestResult
 
 
+@dataclass(slots=True)
+class PricingAccuracyMetrics:
+    contract_count: int
+    mae: float
+    rmse: float
+    mape: float
+    within_5pct: float
+    within_10pct: float
+
+
+@dataclass(slots=True)
+class HistoricalStudySlice:
+    symbol: str
+    as_of: date
+    contract_count: int
+    black_scholes: PricingAccuracyMetrics
+    binomial: PricingAccuracyMetrics
+    heston: PricingAccuracyMetrics
+
+
+@dataclass(slots=True)
+class HistoricalStudyResult:
+    source: str
+    symbols: List[str]
+    dates: List[date]
+    total_contracts: int
+    slices: List[HistoricalStudySlice]
+    aggregate_black_scholes: PricingAccuracyMetrics
+    aggregate_binomial: PricingAccuracyMetrics
+    aggregate_heston: PricingAccuracyMetrics
+
+
 def unique_sorted(values: Sequence[float]) -> List[float]:
     return sorted({round(value, 10) for value in values})

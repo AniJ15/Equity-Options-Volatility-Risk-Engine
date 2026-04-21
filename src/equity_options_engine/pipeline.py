@@ -11,8 +11,13 @@ from equity_options_engine.surface import build_surface
 from equity_options_engine.time_utils import time_to_maturity
 
 
-def run_full_workflow(symbol: str = "SPY", source: str = "synthetic", threshold: float = 0.1) -> WorkflowResult:
-    snapshot = load_market_snapshot(symbol=symbol, source=source)
+def run_full_workflow(
+    symbol: str = "SPY",
+    source: str = "synthetic",
+    threshold: float = 0.1,
+    api_key: str | None = None,
+) -> WorkflowResult:
+    snapshot = load_market_snapshot(symbol=symbol, source=source, api_key=api_key)
     surface_points: list[SurfacePoint] = []
     spot = snapshot.underlying.spot
     rate = snapshot.underlying.risk_free_rate

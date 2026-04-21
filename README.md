@@ -7,6 +7,7 @@ Quantitative Python engine for pricing, implied volatility analysis, volatility 
 - Data ingestion with two providers:
   - `synthetic` for deterministic local development
   - `yahoo` via `yfinance` when optional market-data dependencies are installed
+  - `alpha_vantage` for historical options chains on specific dates when an API key is available
 - Pricing models:
   - Black-Scholes
   - Binomial tree
@@ -73,6 +74,17 @@ Try Yahoo Finance data when dependencies are available:
 eovre --symbol SPY --source yahoo
 ```
 
+Run a historical stress-period pricing study with real data:
+
+```bash
+export ALPHA_VANTAGE_API_KEY=your_key_here
+eovre study --source alpha_vantage --covid-2020 --symbols SPY AAPL MSFT QQQ IWM
+```
+
+The predefined `--covid-2020` study uses these exact stress-session dates:
+
+`2020-02-24`, `2020-02-27`, `2020-03-09`, `2020-03-12`, `2020-03-16`, `2020-03-18`, `2020-03-20`, `2020-03-23`, `2020-03-24`, `2020-03-26`, `2020-04-01`, `2020-04-06`
+
 ## Workflow
 
 The full pipeline in `pipeline.py` performs the following steps:
@@ -86,6 +98,14 @@ The full pipeline in `pipeline.py` performs the following steps:
 7. Aggregate portfolio Greeks for the top signals.
 8. Run a simple convergence-style backtest.
 
+The historical study mode additionally:
+
+1. Pulls full historical chains for each requested symbol/date.
+2. Filters invalid contracts and counts total coverage.
+3. Prices each contract with Black-Scholes, binomial, and Heston-style models.
+4. Compares model prices with observed market prices.
+5. Reports MAE, RMSE, MAPE, and the share of contracts priced within 5% and 10%.
+
 ## Testing
 
 Run the smoke tests with:
@@ -97,5 +117,6 @@ python3 -m pytest
 ## Notes
 
 - The synthetic provider makes the project runnable without API keys or internet access.
+- Alpha Vantage's historical options endpoint is a premium API, so real-chain studies require a valid API key.
 - The Heston implementation is designed for research and prototyping rather than low-latency production trading.
 - The backtest is intentionally simple and should be extended with transaction costs, liquidity filters, holding rules, and risk limits before real use.
