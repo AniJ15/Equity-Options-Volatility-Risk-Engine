@@ -1,4 +1,5 @@
 from datetime import date
+from pathlib import Path
 
 from equity_options_engine.data.providers import load_market_snapshot
 from equity_options_engine.evaluation import run_historical_pricing_study
@@ -36,3 +37,19 @@ def test_historical_study_smoke():
     assert result.total_contracts > 0
     assert result.aggregate_black_scholes.contract_count == result.total_contracts
     assert result.aggregate_heston.contract_count == result.total_contracts
+
+
+def test_csv_provider_and_study():
+    csv_path = Path(__file__).parent / "fixtures" / "historical_options_fixture.csv"
+    snapshot = load_market_snapshot("SPY", source="csv", as_of=date(2020, 3, 16), csv_path=str(csv_path))
+    assert snapshot.underlying.spot == 238.47
+    assert len(snapshot.contracts) == 4
+
+    result = run_historical_pricing_study(
+        symbols=["SPY"],
+        dates=[date(2020, 3, 16), date(2020, 3, 23)],
+        source="csv",
+        csv_path=str(csv_path),
+    )
+    assert result.total_contracts > 0
+    assert result.aggregate_binomial.contract_count == result.total_contracts

@@ -8,6 +8,7 @@ Quantitative Python engine for pricing, implied volatility analysis, volatility 
   - `synthetic` for deterministic local development
   - `yahoo` via `yfinance` when optional market-data dependencies are installed
   - `alpha_vantage` for historical options chains on specific dates when an API key is available
+  - `csv` for local historical vendor exports or manually supplied datasets
 - Pricing models:
   - Black-Scholes
   - Binomial tree
@@ -74,12 +75,32 @@ Try Yahoo Finance data when dependencies are available:
 eovre --symbol SPY --source yahoo
 ```
 
-Run a historical stress-period pricing study with real data:
+Run a historical stress-period pricing study with local CSV data:
 
 ```bash
-export ALPHA_VANTAGE_API_KEY=your_key_here
-eovre study --source alpha_vantage --covid-2020 --symbols SPY AAPL MSFT QQQ IWM
+eovre study --source csv --csv-path data/your_historical_options.csv --covid-2020 --symbols SPY AAPL MSFT QQQ IWM
 ```
+
+CSV columns expected by the engine are shown in [historical_options_template.csv](/Users/anijain/Documents/GitHub/Equity-Options-Volatility-Risk-Engine/data/historical_options_template.csv:1).
+Minimum useful fields per row are:
+
+- `quote_date`
+- `underlying`
+- `underlying_price`
+- `expiration`
+- `option_type`
+- `strike`
+- `bid`
+- `ask`
+- `last`
+
+If available, also include:
+
+- `implied_volatility`
+- `volume`
+- `open_interest`
+- `risk_free_rate`
+- `dividend_yield`
 
 The predefined `--covid-2020` study uses these exact stress-session dates:
 
@@ -117,6 +138,7 @@ python3 -m pytest
 ## Notes
 
 - The synthetic provider makes the project runnable without API keys or internet access.
-- Alpha Vantage's historical options endpoint is a premium API, so real-chain studies require a valid API key.
+- Alpha Vantage's historical options endpoint is a premium API, so the most practical route is often importing a reputable vendor CSV instead.
+- The file at `data/historical_options_template.csv` is only a schema template, not real market data.
 - The Heston implementation is designed for research and prototyping rather than low-latency production trading.
 - The backtest is intentionally simple and should be extended with transaction costs, liquidity filters, holding rules, and risk limits before real use.

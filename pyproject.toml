@@ -9,9 +9,9 @@ description = "Quantitative engine for options pricing, volatility analytics, ri
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-  { name = "Anirudh Jain" }
+  { name = "Animish Jain" }
 ]
-dependencies = []
+dependencies = ["certifi>=2024.0.0"]
 
 [project.optional-dependencies]
 market-data = ["yfinance>=0.2.54"]

@@ -16,18 +16,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_parser = subparsers.add_parser("run", help="Run a single-date workflow.")
     run_parser.add_argument("--symbol", default="SPY", help="Underlying ticker symbol.")
-    run_parser.add_argument("--source", default="synthetic", choices=["synthetic", "yahoo", "alpha_vantage"], help="Market data source.")
+    run_parser.add_argument("--source", default="synthetic", choices=["synthetic", "yahoo", "alpha_vantage", "csv"], help="Market data source.")
     run_parser.add_argument("--threshold", type=float, default=0.1, help="Relative mispricing threshold.")
     run_parser.add_argument("--top", type=int, default=10, help="Number of signals to print.")
     run_parser.add_argument("--json", action="store_true", help="Emit full JSON output.")
     run_parser.add_argument("--api-key", default=None, help="API key for real market data providers.")
+    run_parser.add_argument("--csv-path", default=None, help="Path to a local options-chain CSV file.")
 
     study_parser = subparsers.add_parser("study", help="Run a historical pricing-accuracy study.")
     study_parser.add_argument("--symbols", nargs="+", default=["SPY", "AAPL", "MSFT", "QQQ", "IWM"], help="Underlying symbols to study.")
-    study_parser.add_argument("--source", default="alpha_vantage", choices=["alpha_vantage"], help="Historical market data source.")
+    study_parser.add_argument("--source", default="csv", choices=["alpha_vantage", "csv"], help="Historical market data source.")
     study_parser.add_argument("--api-key", default=None, help="API key for the historical data source.")
+    study_parser.add_argument("--csv-path", default=None, help="Path to a local historical options CSV file.")
     study_parser.add_argument("--dates", nargs="+", help="Explicit YYYY-MM-DD study dates.")
     study_parser.add_argument("--covid-2020", action="store_true", help="Use predefined COVID stress dates in 2020.")
+    study_parser.add_argument("--all-dates", action="store_true", help="Use every trading date available in the source dataset.")
     study_parser.add_argument("--min-contracts", type=int, default=50000, help="Minimum contract count required for the study.")
     study_parser.add_argument("--json", action="store_true", help="Emit JSON output.")
 
@@ -48,7 +51,13 @@ def main() -> None:
 
 
 def _run_snapshot(args: argparse.Namespace) -> None:
-    result = run_full_workflow(symbol=args.symbol, source=args.source, threshold=args.threshold, api_key=args.api_key)
+    result = run_full_workflow(
+        symbol=args.symbol,
+        source=args.source,
+        threshold=args.threshold,
+        api_key=args.api_key,
+        csv_path=args.csv_path,
+    )
 
     if args.json:
         payload = {
@@ -109,6 +118,7 @@ def _run_study(args: argparse.Namespace) -> None:
         dates=dates,
         source=args.source,
         api_key=args.api_key,
+        csv_path=args.csv_path,
     )
     if result.total_contracts < args.min_contracts:
         raise SystemExit(
@@ -121,7 +131,8 @@ def _run_study(args: argparse.Namespace) -> None:
 
     print(f"Historical study source: {result.source}")
     print(f"Symbols: {', '.join(result.symbols)}")
-    print(f"Dates: {dates[0].isoformat()} to {dates[-1].isoformat()} ({len(dates)} sessions)")
+    if result.dates:
+        print(f"Dates: {result.dates[0].isoformat()} to {result.dates[-1].isoformat()} ({len(result.dates)} sessions)")
     print(f"Total contracts: {result.total_contracts}")
     for model_name, metrics in (
         ("Black-Scholes", result.aggregate_black_scholes),
@@ -141,11 +152,15 @@ def _run_study(args: argparse.Namespace) -> None:
         )
 
 
-def _resolve_study_dates(args: argparse.Namespace) -> list[date]:
+def _resolve_study_dates(args: argparse.Namespace) -> list[date] | None:
     if args.dates:
         return [date.fromisoformat(value) for value in args.dates]
-    if args.covid_2020 or not args.dates:
+    if args.all_dates:
+        return None
+    if args.covid_2020:
         return COVID_STRESS_DATES
+    if args.source == "csv":
+        return None
     raise ValueError("No study dates supplied.")
 
 

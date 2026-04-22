@@ -16,8 +16,9 @@ def run_full_workflow(
     source: str = "synthetic",
     threshold: float = 0.1,
     api_key: str | None = None,
+    csv_path: str | None = None,
 ) -> WorkflowResult:
-    snapshot = load_market_snapshot(symbol=symbol, source=source, api_key=api_key)
+    snapshot = load_market_snapshot(symbol=symbol, source=source, api_key=api_key, csv_path=csv_path)
     surface_points: list[SurfacePoint] = []
     spot = snapshot.underlying.spot
     rate = snapshot.underlying.risk_free_rate
